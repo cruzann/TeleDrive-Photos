@@ -88,7 +88,7 @@ fun AppNavHost(
             OnboardingScreen(
                 onOpenProxy = { navController.navigateOnce(Route.Proxy) },
                 onFinished = {
-                    navController.navigateOnce(Route.Home) {
+                    navController.navigateOnce(Route.Gallery) {
                         popUpTo(Route.Onboarding) { inclusive = true }
                     }
                 }
@@ -101,6 +101,7 @@ fun AppNavHost(
                         navController.navigateOnce(sequence.routeFor(id))
                     },
                     onOpenFolder = { navController.navigateOnce(Route.Files(it)) },
+                    onOpenAlbums = { navController.navigateOnce(Route.Albums(showAlbums = true)) },
                     onOpenTransfers = { navController.navigateOnce(Route.Transfers) },
                     onOpenTrash = { navController.navigateOnce(Route.Trash) },
                     onOpenChannels = { navController.navigateOnce(Route.Channels) },
@@ -180,11 +181,29 @@ fun AppNavHost(
                     },
                     onOpenFolder = { folderId, fileId ->
                         navController.navigateOnce(Route.Files(folderId, fileId))
-                    }
+                    },
+                    enableUploads = true
                 )
             }
         }
-        composable<Route.GalleryAlbum> {
+        composable<Route.Albums> {
+            val unfiledAlbumName = stringResource(Res.string.album_not_in_folder)
+            val favoritesAlbumName = stringResource(Res.string.collection_favorites_title)
+            GalleryScreen(
+                onOpenFile = { id, sequence -> navController.navigateOnce(sequence.routeFor(id)) },
+                onOpenAlbum = { album ->
+                    navController.navigateOnce(Route.GalleryAlbum(
+                        folderId = album.folderId,
+                        title = if (album.favorites) favoritesAlbumName else album.name ?: unfiledAlbumName,
+                        favorites = album.favorites
+                    ))
+                },
+                onOpenFolder = { folderId, fileId -> navController.navigateOnce(Route.Files(folderId, fileId)) },
+                onBack = { navController.popBackStackOnce() },
+                albumsOnly = true
+            )
+        }
+        composable<Route.GalleryAlbum> { entry ->
             UnderBottomBar {
                 GalleryScreen(
                     onOpenFile = { id, sequence ->
@@ -193,7 +212,8 @@ fun AppNavHost(
                     onOpenFolder = { folderId, fileId ->
                         navController.navigateOnce(Route.Files(folderId, fileId))
                     },
-                    onBack = { navController.popBackStackOnce() }
+                    onBack = { navController.popBackStackOnce() },
+                    enableUploads = entry.toRoute<Route.GalleryAlbum>().let { !it.favorites && it.folderId != null }
                 )
             }
         }
@@ -215,16 +235,20 @@ fun AppNavHost(
         composable<Route.Transfers> {
             TransfersScreen(onBack = { navController.popBackStackOnce() })
         }
-        composable<Route.Search> {
-            SearchScreen(
-                onBack = { navController.popBackStackOnce() },
-                onOpenFile = { id, sequence ->
-                    navController.navigateOnce(sequence.routeFor(id))
-                },
-                onOpenFolder = { folderId, fileId ->
-                    navController.navigateOnce(Route.Files(folderId, fileId))
-                }
-            )
+        composable<Route.Search> { entry ->
+            UnderBottomBar {
+                val route = entry.toRoute<Route.Search>()
+                SearchScreen(
+                    onBack = { navController.popBackStackOnce() },
+                    onOpenFile = { id, sequence ->
+                        navController.navigateOnce(sequence.routeFor(id))
+                    },
+                    onOpenFolder = { folderId, fileId ->
+                        navController.navigateOnce(Route.Files(folderId, fileId))
+                    },
+                    showBackButton = route.category != null || route.folderId != null
+                )
+            }
         }
         composable<Route.Collection> {
             CollectionScreen(

@@ -1,6 +1,6 @@
 <resources>
     <!-- App-wide -->
-    <string name="app_name">TeleDrive</string>
+    <string name="app_name">TeleDrive Photos</string>
     <string name="app_backed_up">تم النسخ الاحتياطي</string>
     <string name="app_drive_recreated">حُذف محرك الأقراص في Telegram، لذا أُنشئ محرك جديد فارغ</string>
     <string name="app_no_results">لا توجد نتائج</string>
@@ -161,8 +161,8 @@
 
     <!-- Bottom navigation -->
     <string name="nav_files">الملفات</string>
-    <string name="nav_gallery">المعرض</string>
-    <string name="nav_home">الرئيسية</string>
+    <string name="nav_gallery">الصور</string>
+    <string name="nav_home">المكتبة</string>
     <string name="nav_settings">الإعدادات</string>
 
     <!-- Shared labels and dialogs -->
@@ -547,7 +547,7 @@
     <string name="gallery_tab_all">الكل</string>
     <string name="gallery_tab_photos">الصور</string>
     <string name="gallery_tab_videos">الفيديوهات</string>
-    <string name="gallery_title">المعرض</string>
+    <string name="gallery_title">الصور</string>
 
     <!-- Preview -->
     <string name="preview_add_favorites">إضافة إلى المفضلة</string>
@@ -1218,4 +1218,6 @@
         <item>قوس قزح</item>
         <item>سلطة فواكه</item>
     </string-array>
+    <string name="photos_upload_media">رفع الصور والفيديوهات</string>
+    <string name="photos_nav_search">بحث</string>
 </resources>

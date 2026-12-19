@@ -146,6 +146,21 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         }
     }
 
+    // Photo Picker returns content URIs; the existing importer stages them before upload.
+    // No extra storage permission is required for user-selected media.
+    val mediaCallback = remember { CallbackHolder<List<String>>() }
+    val mediaLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uris -> mediaCallback.fire(uris.map { it.toString() }.distinct()) }
+    val multiMediaPicker = remember {
+        MultiMediaPicker { onPicked ->
+            mediaCallback.arm(onPicked)
+            mediaLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+            )
+        }
+    }
+
     val fileSharer = remember(context) {
         FileSharer { paths, mimeType, chooserTitle ->
             shareLocalFiles(context, paths, mimeType, chooserTitle)
@@ -227,6 +242,7 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         LocalFilePicker provides filePicker,
         LocalImagePicker provides imagePicker,
         LocalMultiFilePicker provides multiFilePicker,
+        LocalMultiMediaPicker provides multiMediaPicker,
         LocalFileSharer provides fileSharer,
         LocalImageClipboard provides imageClipboard,
         LocalDeleteConsentLauncher provides deleteConsentLauncher,

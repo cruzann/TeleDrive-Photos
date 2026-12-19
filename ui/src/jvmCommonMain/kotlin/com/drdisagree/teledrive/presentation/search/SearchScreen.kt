@@ -58,6 +58,7 @@ import com.drdisagree.teledrive.presentation.components.rememberPointerItems
 import com.drdisagree.teledrive.presentation.components.rememberToolbarLift
 import com.drdisagree.teledrive.presentation.components.skeleton.CollectionSkeleton
 import com.drdisagree.teledrive.presentation.files.FolderPickerHost
+import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset
 import com.drdisagree.teledrive.presentation.platform.LocalFileSharer
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.preview.PreviewSequence
@@ -91,6 +92,7 @@ fun SearchScreen(
     onBack: () -> Unit,
     onOpenFile: (String, PreviewSequence) -> Unit,
     onOpenFolder: (String, String?) -> Unit,
+    showBackButton: Boolean = true,
     viewModel: SearchViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -255,7 +257,7 @@ fun SearchScreen(
                             }
                         },
                         navigationIcon = {
-                            GlassToolbarItem {
+                            if (showBackButton) GlassToolbarItem {
                                 IconTooltip(label = stringResource(Res.string.common_back)) {
                                     IconButton(onClick = onBack) {
                                         Icon(
@@ -281,7 +283,7 @@ fun SearchScreen(
                             start = 12.dp,
                             end = 12.dp,
                             top = 12.dp + topPadding,
-                            bottom = 12.dp + padding.calculateBottomPadding()
+                            bottom = 12.dp + padding.calculateBottomPadding() + LocalBottomBarInset.current
                         )
                     )
                     !state.searched -> EmptyState(
@@ -319,7 +321,7 @@ fun SearchScreen(
                                 start = 12.dp,
                                 end = 12.dp,
                                 top = 12.dp + topPadding,
-                                bottom = 12.dp + padding.calculateBottomPadding()
+                                bottom = 12.dp + padding.calculateBottomPadding() + LocalBottomBarInset.current
                             )
                         ) {
                             if (state.folders.isNotEmpty()) {

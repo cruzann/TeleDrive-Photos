@@ -69,7 +69,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
-import com.drdisagree.teledrive.presentation.DpRect
 import com.drdisagree.teledrive.presentation.navigateTopLevel
 
 @Composable
@@ -94,7 +93,7 @@ internal fun MainScaffold(
         currentDestination.belongsTo(destination, useRail)
     }
 
-    val startDestination: Route = if (onboardingComplete) Route.Home else Route.Onboarding
+    val startDestination: Route = if (onboardingComplete) Route.Gallery else Route.Onboarding
 
     LaunchedEffect(Unit) {
         driveMissing.collect {
@@ -217,7 +216,6 @@ internal fun MainScaffold(
                 )
             }
             if (!useRail) {
-                var navSlots by remember { mutableStateOf(emptyMap<Int, DpRect>()) }
                 val topLevelIndex = TopLevelDestination.entries.indexOfFirst { destination ->
                     currentDestination.belongsTo(destination, useRail)
                 }
@@ -234,14 +232,9 @@ internal fun MainScaffold(
                     modifier = Modifier.align(Alignment.BottomCenter)
                 ) {
                     FloatingNavigationBar(
-                        backdrop = navBackdrop,
                         selectedIndex = selectedNavIndex,
                         onNavigate = {
                             navigateTopLevel(navController, tabSwitch, selectedNavIndex, it)
-                        },
-                        slots = navSlots,
-                        onSlotMeasured = { index, slot ->
-                            if (navSlots[index] != slot) navSlots = navSlots + (index to slot)
                         }
                     )
                 }

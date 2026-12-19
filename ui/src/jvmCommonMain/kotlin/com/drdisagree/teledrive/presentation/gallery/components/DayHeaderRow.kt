@@ -26,9 +26,9 @@ internal fun DayHeaderRow(dayStartMillis: Long, modifier: Modifier = Modifier) {
             is DayBucket.Absolute -> bucket.text
         },
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = modifier
             .semantics { heading() }
-            .padding(start = 4.dp, top = 12.dp, bottom = 4.dp)
+            .padding(start = 12.dp, top = 14.dp, bottom = 6.dp)
     )
 }

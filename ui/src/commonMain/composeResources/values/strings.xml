@@ -1,6 +1,6 @@
 <resources>
     <!-- App-wide -->
-    <string name="app_name">TeleDrive</string>
+    <string name="app_name">TeleDrive Photos</string>
     <string name="app_backed_up">Backed up</string>
     <string name="app_drive_recreated">Your drive was deleted in Telegram, so a new empty one was created</string>
     <string name="app_no_results">No results</string>
@@ -89,8 +89,8 @@
 
     <!-- Bottom navigation -->
     <string name="nav_files">Files</string>
-    <string name="nav_gallery">Gallery</string>
-    <string name="nav_home">Home</string>
+    <string name="nav_gallery">Photos</string>
+    <string name="nav_home">Library</string>
     <string name="nav_settings">Settings</string>
 
     <!-- Shared labels and dialogs -->
@@ -467,7 +467,7 @@
     <string name="gallery_tab_all">All</string>
     <string name="gallery_tab_photos">Photos</string>
     <string name="gallery_tab_videos">Videos</string>
-    <string name="gallery_title">Gallery</string>
+    <string name="gallery_title">Photos</string>
 
     <!-- Preview -->
     <string name="preview_add_favorites">Add to favorites</string>
@@ -1138,4 +1138,6 @@
         <item>Rainbow</item>
         <item>Fruit salad</item>
     </string-array>
+    <string name="photos_upload_media">Upload photos &amp; videos</string>
+    <string name="photos_nav_search">Search</string>
 </resources>

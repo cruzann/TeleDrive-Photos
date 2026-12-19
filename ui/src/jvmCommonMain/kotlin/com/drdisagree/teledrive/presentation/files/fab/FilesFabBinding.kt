@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 class FilesFabBinding {
     var visible by mutableStateOf(true)
     var lift by mutableStateOf(0.dp)
+    var onAddMedia: (() -> Unit)? = null
     var onAddFiles: () -> Unit = {}
     var onAddFolder: () -> Unit = {}
     var onNewNote: () -> Unit = {}

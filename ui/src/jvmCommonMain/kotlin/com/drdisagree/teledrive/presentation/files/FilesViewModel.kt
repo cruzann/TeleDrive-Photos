@@ -3,7 +3,6 @@ package com.drdisagree.teledrive.presentation.files
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.navigation.toRoute
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.drdisagree.teledrive.core.common.AppResult
@@ -36,7 +35,6 @@ import com.drdisagree.teledrive.presentation.components.GridZoomLevel
 import com.drdisagree.teledrive.presentation.components.SelectionCapabilities
 import com.drdisagree.teledrive.presentation.components.zoomedIn
 import com.drdisagree.teledrive.presentation.components.zoomedOut
-import com.drdisagree.teledrive.presentation.navigation.Route
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.files_copied_all
 import com.drdisagree.teledrive.resources.files_copied_partial
@@ -111,7 +109,7 @@ class FilesViewModel(
     private val mergedFolders: MergedFolders
 ) : ViewModel() {
 
-    private val folderId: String? = savedStateHandle.toRoute<Route.Files>().folderId
+    private val folderId: String? = savedStateHandle.get<String>("folderId")
 
     val listPosition = ListPosition(savedStateHandle)
 

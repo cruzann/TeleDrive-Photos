@@ -49,10 +49,10 @@ fun AlbumCard(
             .clip(MaterialTheme.shapes.large)
             .background(
                 if (selected) MaterialTheme.colorScheme.secondaryContainer
-                else MaterialTheme.colorScheme.surfaceContainer
+                else androidx.compose.ui.graphics.Color.Transparent
             )
             .combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick)
-            .padding(6.dp)
+            .padding(2.dp)
     ) {
         Box(
             modifier = Modifier

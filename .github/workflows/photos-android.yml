@@ -1,0 +1,30 @@
+name: TeleDrive Photos Android APK
+on:
+  push:
+    branches: [photos-v1.8.1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Install Android SDK platform
+        run: sdkmanager 'platforms;android-37'
+      - name: Unit tests
+        run: ./gradlew :android:testDebugUnitTest --no-daemon
+      - name: Build original FFmpeg audio decoder
+        uses: ./.github/actions/build-ffmpeg-decoder
+      - name: Build signed debug APK for ARM64
+        run: ./gradlew :android:assembleDebug -Pabi=arm64-v8a -PwithFfmpegDecoder --no-daemon
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TeleDrive-Photos-arm64
+          path: android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DriveFolderUpload
 import androidx.compose.material.icons.filled.EditNote
@@ -45,6 +46,7 @@ import com.drdisagree.teledrive.presentation.components.IconTooltip
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.common_add
 import com.drdisagree.teledrive.resources.files_add_files
+import com.drdisagree.teledrive.resources.photos_upload_media
 import com.drdisagree.teledrive.resources.files_add_folder
 import com.drdisagree.teledrive.resources.note_new
 import org.jetbrains.compose.resources.stringResource
@@ -113,6 +115,16 @@ internal fun FilesFabHost(
                     }
                 }
             ) {
+                last?.onAddMedia?.let { pick ->
+                    FloatingActionButtonMenuItem(
+                        onClick = {
+                            state.expanded = false
+                            pick()
+                        },
+                        icon = { Icon(Icons.Filled.AddPhotoAlternate, contentDescription = null) },
+                        text = { Text(stringResource(Res.string.photos_upload_media)) }
+                    )
+                }
                 FloatingActionButtonMenuItem(
                     onClick = {
                         state.expanded = false

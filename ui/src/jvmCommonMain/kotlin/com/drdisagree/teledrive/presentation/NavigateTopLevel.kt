@@ -15,7 +15,7 @@ internal fun navigateTopLevel(
 ) {
     if (!navController.isReadyForNavigation) return
     tabSwitch.begin(from, destination.ordinal)
-    while (navController.previousBackStackEntry?.destination?.hasRoute(Route.Home::class) == false) {
+    while (navController.previousBackStackEntry?.destination?.hasRoute(Route.Gallery::class) == false) {
         if (!navController.popBackStack()) break
     }
 
@@ -23,13 +23,13 @@ internal fun navigateTopLevel(
         navController.currentDestination?.hasRoute(it.route::class) == true
     }
 
-    if (destination == TopLevelDestination.HOME) {
-        navController.popBackStack(Route.Home, inclusive = false, saveState = leavingTab)
+    if (destination == TopLevelDestination.GALLERY) {
+        navController.popBackStack(Route.Gallery, inclusive = false, saveState = leavingTab)
         return
     }
 
     navController.navigate(destination.route) {
-        popUpTo(Route.Home) { saveState = leavingTab }
+        popUpTo(Route.Gallery) { saveState = leavingTab }
         launchSingleTop = true
         restoreState = true
     }

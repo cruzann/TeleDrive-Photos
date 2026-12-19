@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Close
@@ -43,15 +44,11 @@ import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -96,7 +93,6 @@ import com.drdisagree.teledrive.presentation.components.BottomBarSnackbarHost
 import com.drdisagree.teledrive.presentation.components.ConfirmDialog
 import com.drdisagree.teledrive.presentation.components.EmptyState
 import com.drdisagree.teledrive.presentation.components.FileInfoSheet
-import com.drdisagree.teledrive.presentation.components.FocusRingHost
 import com.drdisagree.teledrive.presentation.components.FolderIconDialog
 import com.drdisagree.teledrive.presentation.components.FolderInfoSheet
 import com.drdisagree.teledrive.presentation.components.IconTooltip
@@ -106,7 +102,6 @@ import com.drdisagree.teledrive.presentation.components.RefreshAction
 import com.drdisagree.teledrive.presentation.components.RefreshableContent
 import com.drdisagree.teledrive.presentation.components.RenameDialog
 import com.drdisagree.teledrive.presentation.components.SortMenu
-import com.drdisagree.teledrive.presentation.components.glass.GlassAlertDialog
 import com.drdisagree.teledrive.presentation.components.glass.GlassScaffold
 import com.drdisagree.teledrive.presentation.components.glass.GlassToolbarItem
 import com.drdisagree.teledrive.presentation.components.glass.GlassToolbarTitle
@@ -126,6 +121,7 @@ import com.drdisagree.teledrive.presentation.platform.LocalFileRevealer
 import com.drdisagree.teledrive.presentation.platform.LocalFileSharer
 import com.drdisagree.teledrive.presentation.platform.LocalFolderPicker
 import com.drdisagree.teledrive.presentation.platform.LocalMultiFilePicker
+import com.drdisagree.teledrive.presentation.platform.LocalMultiMediaPicker
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.platform.PickResult
 import com.drdisagree.teledrive.presentation.preview.PreviewSequence
@@ -133,7 +129,6 @@ import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.common_actions
 import com.drdisagree.teledrive.resources.common_add_favorites
 import com.drdisagree.teledrive.resources.common_back
-import com.drdisagree.teledrive.resources.common_cancel
 import com.drdisagree.teledrive.resources.common_clear_selection
 import com.drdisagree.teledrive.resources.common_confirm_trash_count_title
 import com.drdisagree.teledrive.resources.common_create
@@ -153,6 +148,7 @@ import com.drdisagree.teledrive.resources.common_storage_actions
 import com.drdisagree.teledrive.resources.common_upload
 import com.drdisagree.teledrive.resources.files
 import com.drdisagree.teledrive.resources.files_add_files
+import com.drdisagree.teledrive.resources.photos_upload_media
 import com.drdisagree.teledrive.resources.files_add_folder
 import com.drdisagree.teledrive.resources.files_archive
 import com.drdisagree.teledrive.resources.files_back_import_appear
@@ -163,18 +159,6 @@ import com.drdisagree.teledrive.resources.files_copy_to
 import com.drdisagree.teledrive.resources.files_cut
 import com.drdisagree.teledrive.resources.files_delete_local
 import com.drdisagree.teledrive.resources.files_delete_local_copies
-import com.drdisagree.teledrive.resources.files_file_exists_message
-import com.drdisagree.teledrive.resources.files_file_keep_both
-import com.drdisagree.teledrive.resources.files_file_replace
-import com.drdisagree.teledrive.resources.files_file_skip
-import com.drdisagree.teledrive.resources.files_files_exist_message
-import com.drdisagree.teledrive.resources.files_files_exist_title
-import com.drdisagree.teledrive.resources.files_folder_exists_message
-import com.drdisagree.teledrive.resources.files_folder_exists_title
-import com.drdisagree.teledrive.resources.files_folder_keep_both
-import com.drdisagree.teledrive.resources.files_folder_merge
-import com.drdisagree.teledrive.resources.files_folders_exist_message
-import com.drdisagree.teledrive.resources.files_folders_exist_title
 import com.drdisagree.teledrive.resources.files_hide
 import com.drdisagree.teledrive.resources.files_move
 import com.drdisagree.teledrive.resources.files_move_here
@@ -243,6 +227,12 @@ fun FilesScreen(
         uploadPicker.pick { references ->
             if (references.isNotEmpty()) viewModel.importAndUpload(references)
         }
+    }
+    val mediaPicker = LocalMultiMediaPicker.current
+    val onPickMedia: (() -> Unit)? = mediaPicker?.let { picker ->
+        { picker.pick { references ->
+            if (references.isNotEmpty()) viewModel.importAndUpload(references)
+        } }
     }
     val folderUploadPicker = LocalFolderPicker.current
     val onPickUploadFolder = {
@@ -461,6 +451,13 @@ fun FilesScreen(
             label = stringResource(Res.string.files_new_folder),
             icon = Icons.Filled.CreateNewFolder
         ) { showCreateFolder = true },
+        onPickMedia?.let { pick ->
+            MenuAction(
+                label = stringResource(Res.string.photos_upload_media),
+                icon = Icons.Filled.AddPhotoAlternate,
+                onClick = pick
+            )
+        },
         MenuAction(
             label = stringResource(Res.string.files_add_files),
             icon = Icons.Filled.Upload
@@ -545,6 +542,7 @@ fun FilesScreen(
     SideEffect {
         fabBinding.visible = fabVisible && !selectionHidesFab
         fabBinding.lift = snackbarHeight + barLift
+        fabBinding.onAddMedia = onPickMedia
         fabBinding.onAddFiles = onPickUploads
         fabBinding.onAddFolder = onPickUploadFolder
         fabBinding.onNewNote = { onNewNote(state.folderId) }
@@ -824,140 +822,7 @@ fun FilesScreen(
         }
     }
 
-    val folderConflict by viewModel.folderConflict.collectAsStateWithLifecycle()
-    folderConflict?.takeIf { it.names.size > 1 }?.let { conflict ->
-        ConflictChoiceDialog(
-            title = stringResource(Res.string.files_folders_exist_title),
-            message = stringResource(Res.string.files_folders_exist_message),
-            names = conflict.names,
-            options = listOf(
-                FolderConflictChoice.MERGE to stringResource(Res.string.files_folder_merge),
-                FolderConflictChoice.KEEP_BOTH to stringResource(Res.string.files_folder_keep_both),
-                FolderConflictChoice.SKIP to stringResource(Res.string.files_file_skip)
-            ),
-            initial = FolderConflictChoice.MERGE,
-            onConfirm = viewModel::resolveFolderConflicts,
-            onDismiss = viewModel::cancelFolderImport
-        )
-    }
-    folderConflict?.takeIf { it.names.size == 1 }?.let { conflict ->
-        val single = conflict.names.singleOrNull()
-        GlassAlertDialog(
-            onDismissRequest = viewModel::cancelFolderImport,
-            title = {
-                Text(
-                    if (single != null) {
-                        stringResource(Res.string.files_folder_exists_title, single)
-                    } else {
-                        stringResource(Res.string.files_folders_exist_title)
-                    }
-                )
-            },
-            text = {
-                FocusRingHost {
-                    Text(
-                        if (single != null) {
-                            stringResource(
-                                Res.string.files_folder_exists_message,
-                                conflict.renamed.getValue(single)
-                            )
-                        } else {
-                            stringResource(Res.string.files_folders_exist_message)
-                        }
-                    )
-                }
-            },
-            confirmButton = {
-                FocusRingHost {
-                    Button(
-                        onClick = viewModel::mergeIntoExistingFolders,
-                        shapes = ButtonDefaults.shapes()
-                    ) { Text(stringResource(Res.string.files_folder_merge)) }
-                }
-            },
-            dismissButton = {
-                FocusRingHost {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(
-                            onClick = viewModel::cancelFolderImport,
-                            shapes = ButtonDefaults.shapes()
-                        ) { Text(stringResource(Res.string.common_cancel)) }
-                        OutlinedButton(
-                            onClick = viewModel::keepBothFolders,
-                            shapes = ButtonDefaults.shapes()
-                        ) { Text(stringResource(Res.string.files_folder_keep_both)) }
-                    }
-                }
-            }
-        )
-    }
-
-    val fileConflict by viewModel.fileConflict.collectAsStateWithLifecycle()
-    fileConflict?.takeIf { it.pending.size > 1 }?.let { conflict ->
-        ConflictChoiceDialog(
-            title = stringResource(Res.string.files_files_exist_title),
-            message = stringResource(Res.string.files_files_exist_message),
-            names = conflict.pending.map { it.file.name },
-            options = listOf(
-                FileConflictChoice.REPLACE to stringResource(Res.string.files_file_replace),
-                FileConflictChoice.KEEP_BOTH to stringResource(Res.string.files_file_keep_both),
-                FileConflictChoice.SKIP to stringResource(Res.string.files_file_skip)
-            ),
-            initial = FileConflictChoice.KEEP_BOTH,
-            onConfirm = viewModel::resolveFileConflicts,
-            onDismiss = viewModel::cancelFileImport
-        )
-    }
-    fileConflict?.takeIf { it.pending.size == 1 }?.let { conflict ->
-        val single = conflict.pending.singleOrNull()
-        GlassAlertDialog(
-            onDismissRequest = viewModel::cancelFileImport,
-            title = {
-                Text(
-                    if (single != null) {
-                        stringResource(Res.string.files_folder_exists_title, single.file.name)
-                    } else {
-                        stringResource(Res.string.files_files_exist_title)
-                    }
-                )
-            },
-            text = {
-                FocusRingHost {
-                    Text(
-                        stringResource(
-                            if (single != null) {
-                                Res.string.files_file_exists_message
-                            } else {
-                                Res.string.files_files_exist_message
-                            }
-                        )
-                    )
-                }
-            },
-            confirmButton = {
-                FocusRingHost {
-                    Button(
-                        onClick = viewModel::replaceExistingFiles,
-                        shapes = ButtonDefaults.shapes()
-                    ) { Text(stringResource(Res.string.files_file_replace)) }
-                }
-            },
-            dismissButton = {
-                FocusRingHost {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(
-                            onClick = viewModel::cancelFileImport,
-                            shapes = ButtonDefaults.shapes()
-                        ) { Text(stringResource(Res.string.common_cancel)) }
-                        OutlinedButton(
-                            onClick = viewModel::keepBothFiles,
-                            shapes = ButtonDefaults.shapes()
-                        ) { Text(stringResource(Res.string.files_file_keep_both)) }
-                    }
-                }
-            }
-        )
-    }
+    ImportConflictDialogs(viewModel)
 
     if (showMovePicker || showCopyPicker) {
         val moving = showMovePicker

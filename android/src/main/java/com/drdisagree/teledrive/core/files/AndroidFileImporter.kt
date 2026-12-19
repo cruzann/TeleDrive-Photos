@@ -37,27 +37,31 @@ class AndroidFileImporter(
             return ImportedFile(source.absolutePath, source.name, source.length())
         }
 
-        val metadata = queryMetadata(uri) ?: run {
+        val metadata = runCatching { queryMetadata(uri) }.getOrNull() ?: run {
             SafeLog.w(TAG, "Import failed: the provider returned no metadata")
             return null
         }
         val displayName = FileNameUtils.sanitize(metadata.name)
         val targetDir = File(context.filesDir, IMPORT_DIR).apply { mkdirs() }
 
-        val staged = File(targetDir, displayName)
-        if (staged.isFile && staged.length() == metadata.size && metadata.size > 0) {
-            return ImportedFile(staged.absolutePath, displayName, staged.length())
+        // A name and size alone are not proof of identical media. Reserve a fresh staging
+        // path atomically, and let the existing repository content-hash deduplication decide.
+        val target = runCatching {
+            synchronized(this) {
+                val stagingName = FileNameUtils.uniqueName(displayName) { File(targetDir, it).exists() }
+                File(targetDir, stagingName).also { check(it.createNewFile()) }
+            }
+        }.getOrElse {
+            SafeLog.w(TAG, "Import failed: could not reserve staging file", it)
+            return null
         }
-
-        val existingNames = targetDir.list()?.toSet().orEmpty()
-        val stagingName = FileNameUtils.uniqueName(displayName) { it in existingNames }
-        val target = File(targetDir, stagingName)
 
         return runCatching {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 target.outputStream().buffered().use { output -> input.copyTo(output) }
             } ?: run {
                 SafeLog.w(TAG, "Import failed: the provider refused to open the document")
+                target.delete()
                 return null
             }
             metadata.modifiedAt?.let(target::setLastModified)

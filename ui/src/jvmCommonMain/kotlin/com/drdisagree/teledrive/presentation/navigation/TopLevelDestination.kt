@@ -4,10 +4,12 @@ import org.jetbrains.compose.resources.StringResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
-import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.CollectionsBookmark
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.CollectionsBookmark
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -16,6 +18,7 @@ import com.drdisagree.teledrive.resources.nav_files
 import com.drdisagree.teledrive.resources.nav_gallery
 import com.drdisagree.teledrive.resources.nav_home
 import com.drdisagree.teledrive.resources.nav_settings
+import com.drdisagree.teledrive.resources.photos_nav_search
 
 enum class TopLevelDestination(
     val route: Route,
@@ -23,13 +26,14 @@ enum class TopLevelDestination(
     val icon: ImageVector,
     val selectedIcon: ImageVector
 ) {
-    HOME(Route.Home, Res.string.nav_home, Icons.Outlined.Home, Icons.Filled.Home),
+    GALLERY(Route.Gallery, Res.string.nav_gallery, Icons.Outlined.Photo, Icons.Filled.Photo),
+    SEARCH(Route.Search(), Res.string.photos_nav_search, Icons.Outlined.Search, Icons.Filled.Search),
+    HOME(Route.Home, Res.string.nav_home, Icons.Outlined.CollectionsBookmark, Icons.Filled.CollectionsBookmark),
     FILES(
         Route.Files(),
         Res.string.nav_files,
         Icons.AutoMirrored.Outlined.InsertDriveFile,
         Icons.AutoMirrored.Filled.InsertDriveFile
     ),
-    GALLERY(Route.Gallery, Res.string.nav_gallery, Icons.Outlined.Photo, Icons.Filled.Photo),
     SETTINGS(Route.Settings, Res.string.nav_settings, Icons.Outlined.Settings, Icons.Filled.Settings)
 }

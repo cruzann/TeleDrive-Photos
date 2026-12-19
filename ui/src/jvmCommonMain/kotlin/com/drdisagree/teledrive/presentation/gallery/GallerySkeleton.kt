@@ -28,7 +28,7 @@ fun GallerySkeleton(
 ) {
     val brush = rememberShimmerBrush()
     val loading = stringResource(Res.string.common_loading)
-    val spacing = if (list) 0.dp else 6.dp
+    val spacing = if (list) 0.dp else 2.dp
     LazyVerticalGrid(
         columns = GridCells.Fixed(if (list) 1 else columns),
         modifier = modifier

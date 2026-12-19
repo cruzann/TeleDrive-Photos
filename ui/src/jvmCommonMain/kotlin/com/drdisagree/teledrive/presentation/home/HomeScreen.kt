@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.FolderOff
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -89,7 +90,8 @@ import com.drdisagree.teledrive.presentation.platform.LocalPermissionRequester
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.preview.PreviewSequence
 import com.drdisagree.teledrive.resources.Res
-import com.drdisagree.teledrive.resources.app_name
+import com.drdisagree.teledrive.resources.nav_home
+import com.drdisagree.teledrive.resources.gallery_tab_albums
 import com.drdisagree.teledrive.resources.files_add_files
 import com.drdisagree.teledrive.resources.files_back_import_appear
 import com.drdisagree.teledrive.resources.files_nothing_here_yet
@@ -118,6 +120,7 @@ fun HomeScreen(
     onOpenCategory: (FileCategory) -> Unit,
     onOpenBackupSettings: () -> Unit,
     onOpenSecuritySettings: () -> Unit,
+    onOpenAlbums: (() -> Unit)? = null,
     viewModel: HomeViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -181,7 +184,7 @@ fun HomeScreen(
         snackbarHost = { BottomBarSnackbarHost(snackbarHostState) },
         topBar = {
             LargeFlexibleTopAppBar(
-                title = { Text(stringResource(Res.string.app_name)) },
+                title = { Text(stringResource(Res.string.nav_home)) },
                 subtitle = {
                     AnimatedVisibility(
                         visible = status != null,
@@ -273,6 +276,38 @@ fun HomeScreen(
                                 }
                             )
                         }
+                    }
+                }
+                onOpenAlbums?.let { open ->
+                    item(key = "photos-albums") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .animateItem()
+                                .clip(MaterialTheme.shapes.medium)
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .clickable(role = Role.Button, onClick = open)
+                                .padding(18.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Outlined.PhotoLibrary, contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(14.dp))
+                            Text(stringResource(Res.string.gallery_tab_albums),
+                                style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                }
+                item(key = "collections") {
+                    Column(Modifier.animateItem()) {
+                        CollectionLinks(
+                            showArchived = state.showArchivedSection,
+                            showHidden = state.showHiddenSection,
+                            activeTransferCount = state.activeTransferCount,
+                            offlineBytes = state.offlineBytes,
+                            onOpenCollection = onOpenCollection,
+                            onOpenTransfers = onOpenTransfers,
+                            onOpenTrash = onOpenTrash
+                        )
                     }
                 }
                 if (capabilities.supportsAutoBackup) {
@@ -426,19 +461,7 @@ fun HomeScreen(
                         }
                     }
                 }
-                item(key = "collections") {
-                    Column(Modifier.animateItem()) {
-                        CollectionLinks(
-                            showArchived = state.showArchivedSection,
-                            showHidden = state.showHiddenSection,
-                            activeTransferCount = state.activeTransferCount,
-                            offlineBytes = state.offlineBytes,
-                            onOpenCollection = onOpenCollection,
-                            onOpenTransfers = onOpenTransfers,
-                            onOpenTrash = onOpenTrash
-                        )
-                    }
-                }
+
             }
             VerticalScrollbar(homeListState, PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()))
         }

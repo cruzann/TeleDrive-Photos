@@ -104,7 +104,8 @@ class GalleryViewModel(
     private val favorites = route?.favorites == true
     private val isAlbumView = route != null || collectionRoute?.overview == false
 
-    private val tab = MutableStateFlow(GalleryTab.ALL)
+    private val initialTab = if (savedStateHandle.get<Boolean>("showAlbums") == true) GalleryTab.ALBUMS else GalleryTab.ALL
+    private val tab = MutableStateFlow(initialTab)
     private val ownSort = route != null || collectionRoute != null
     private val sort = combine(
         settingsRepository.preferences.map { it.gallerySortField to it.gallerySortDirection },
@@ -236,7 +237,7 @@ class GalleryViewModel(
             capabilities = capabilities,
             loaded = true
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GalleryUiState())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GalleryUiState(tab = initialTab))
 
     val days: StateFlow<List<GalleryDay>> = spec
         .flatMapLatest { current ->

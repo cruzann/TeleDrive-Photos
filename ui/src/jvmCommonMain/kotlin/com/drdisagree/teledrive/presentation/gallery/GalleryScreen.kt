@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Photo
@@ -116,12 +118,16 @@ import com.drdisagree.teledrive.presentation.components.skeleton.CollectionSkele
 import com.drdisagree.teledrive.presentation.components.skeleton.GridItemSkeleton
 import com.drdisagree.teledrive.presentation.components.skeleton.ListItemSkeleton
 import com.drdisagree.teledrive.presentation.components.skeleton.rememberShimmerBrush
+import com.drdisagree.teledrive.presentation.files.FilesViewModel
 import com.drdisagree.teledrive.presentation.files.FolderPickerHost
+import com.drdisagree.teledrive.presentation.files.ImportConflictDialogs
 import com.drdisagree.teledrive.presentation.gallery.components.AlbumGrid
 import com.drdisagree.teledrive.presentation.gallery.components.DayHeaderRow
 import com.drdisagree.teledrive.presentation.gallery.components.GalleryTabSelector
 import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset
 import com.drdisagree.teledrive.presentation.navigation.TopLevelDestination
+import com.drdisagree.teledrive.presentation.platform.LocalMultiFilePicker
+import com.drdisagree.teledrive.presentation.platform.LocalMultiMediaPicker
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.preview.PreviewSequence
 import com.drdisagree.teledrive.resources.Res
@@ -152,6 +158,9 @@ import com.drdisagree.teledrive.resources.files_sort
 import com.drdisagree.teledrive.resources.gallery_no_media
 import com.drdisagree.teledrive.resources.gallery_photos_videos_appear_here
 import com.drdisagree.teledrive.resources.gallery_title
+import com.drdisagree.teledrive.resources.gallery_tab_albums
+import com.drdisagree.teledrive.resources.files_add_files
+import com.drdisagree.teledrive.resources.photos_upload_media
 import com.drdisagree.teledrive.resources.info_details
 import com.drdisagree.teledrive.resources.nav_gallery
 import com.drdisagree.teledrive.resources.preview_remove_favorites
@@ -176,6 +185,8 @@ fun GalleryScreen(
     onOpenFolder: ((String, String) -> Unit)?,
     onBack: (() -> Unit)? = null,
     onShowFiles: (() -> Unit)? = null,
+    enableUploads: Boolean = false,
+    albumsOnly: Boolean = false,
     viewModel: GalleryViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -188,6 +199,25 @@ fun GalleryScreen(
     val renameTarget by viewModel.renameTarget.collectAsStateWithLifecycle()
 
     CollectSnackbarMessages(viewModel.messages, snackbarHostState)
+
+    // The original import VM owns the queue, deduplication and conflict handling.
+    val importViewModel: FilesViewModel? = if (enableUploads) koinViewModel<FilesViewModel>() else null
+    val mediaPicker = LocalMultiMediaPicker.current
+    val filesPicker = if (enableUploads) LocalMultiFilePicker.current else null
+    val pickMedia: (() -> Unit)? = if (importViewModel != null && mediaPicker != null) {
+        { mediaPicker.pick { references ->
+            if (references.isNotEmpty()) importViewModel.importAndUpload(references)
+        } }
+    } else null
+    val pickFiles: (() -> Unit)? = if (importViewModel != null && filesPicker != null) {
+        { filesPicker.pick { references ->
+            if (references.isNotEmpty()) importViewModel.importAndUpload(references)
+        } }
+    } else null
+    if (importViewModel != null) {
+        CollectSnackbarMessages(importViewModel.messages, snackbarHostState)
+        ImportConflictDialogs(importViewModel)
+    }
 
     if (showMovePicker) {
         FolderPickerHost(
@@ -674,7 +704,13 @@ fun GalleryScreen(
                             colors = liftedTopAppBarColors(lifted),
                             title = {
                                 GlassToolbarTitle {
-                                    Text(state.albumTitle ?: stringResource(Res.string.gallery_title))
+                                    Text(
+                                        state.albumTitle ?: stringResource(
+                                            if (albumsOnly) Res.string.gallery_tab_albums else Res.string.gallery_title
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             },
                             navigationIcon = {
@@ -692,6 +728,26 @@ fun GalleryScreen(
                                 }
                             },
                             actions = {
+                                pickMedia?.let { pick ->
+                                    GlassToolbarItem {
+                                        val label = stringResource(Res.string.photos_upload_media)
+                                        IconTooltip(label = label) {
+                                            IconButton(onClick = pick) {
+                                                Icon(Icons.Filled.AddPhotoAlternate, contentDescription = label)
+                                            }
+                                        }
+                                    }
+                                }
+                                pickFiles?.let { pick ->
+                                    GlassToolbarItem {
+                                        val label = stringResource(Res.string.files_add_files)
+                                        IconTooltip(label = label) {
+                                            IconButton(onClick = pick) {
+                                                Icon(Icons.Filled.UploadFile, contentDescription = label)
+                                            }
+                                        }
+                                    }
+                                }
                                 onShowFiles?.let {
                                     GlassToolbarItem {
                                         val filesLabel = stringResource(TopLevelDestination.FILES.labelRes)
@@ -744,7 +800,7 @@ fun GalleryScreen(
                             }
                         )
                     }
-                        if (!state.isAlbumView) {
+                        if (!state.isAlbumView && !albumsOnly) {
                             AnimatedVisibility(
                                 visible = tabsVisible,
                                 enter = expandVertically() + fadeIn(),
@@ -933,7 +989,10 @@ fun GalleryScreen(
                             icon = Icons.Outlined.Photo,
                             title = stringResource(Res.string.gallery_no_media),
                             description = stringResource(Res.string.gallery_photos_videos_appear_here),
-                            modifier = Modifier.padding(top = contentTop)
+                            modifier = Modifier.padding(top = contentTop),
+                            actionLabel = if (pickMedia != null) stringResource(Res.string.photos_upload_media)
+                                else if (pickFiles != null) stringResource(Res.string.files_add_files) else null,
+                            onAction = pickMedia ?: pickFiles
                         )
 
                         state.viewMode == ViewMode.LIST -> Box(Modifier.fillMaxSize()) {
@@ -1030,13 +1089,13 @@ fun GalleryScreen(
                                     .then(if (pointer) locator.modifier else gridDragSelect)
                                     .then(background),
                                 contentPadding = PaddingValues(
-                                    start = 12.dp,
-                                    end = 12.dp,
-                                    top = 12.dp + contentTop,
+                                    start = if (pointer) 12.dp else 2.dp,
+                                    end = if (pointer) 12.dp else 2.dp,
+                                    top = 4.dp + contentTop,
                                     bottom = 12.dp + padding.calculateBottomPadding() + LocalBottomBarInset.current
                                 ).add(end = if (pointer) FastScrollerGutter - 8.dp else 0.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(if (pointer) 6.dp else 2.dp),
+                                verticalArrangement = Arrangement.spacedBy(if (pointer) 6.dp else 2.dp)
                             ) {
                                 items(
                                     count = media.itemCount,
@@ -1062,6 +1121,7 @@ fun GalleryScreen(
                                                 selected = file.id in state.selection,
                                                 checked = file.id in state.selection && ticks,
                                                 compact = true,
+                                                squareTiles = !pointer,
                                                 onClick = {
                                                     if (state.selectionMode && !pointer) {
                                                         viewModel.toggleSelection(file.id)

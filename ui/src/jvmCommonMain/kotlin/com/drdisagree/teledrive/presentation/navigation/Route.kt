@@ -20,6 +20,9 @@ sealed interface Route {
     data object Gallery : Route
 
     @Serializable
+    data class Albums(val showAlbums: Boolean) : Route
+
+    @Serializable
     data class GalleryAlbum(
         val folderId: String?,
         val title: String,

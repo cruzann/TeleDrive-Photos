@@ -2,6 +2,14 @@ package com.drdisagree.teledrive.presentation.gallery.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,7 +41,7 @@ internal fun GalleryTabSelector(
             ) {
                 TabButtons(selected, onSelect, backdrop, compact)
             }
-        } else {
+        } else if (compact) {
             Box(
                 modifier = Modifier
                     .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -41,6 +49,29 @@ internal fun GalleryTabSelector(
                     .padding(horizontal = 6.dp, vertical = 4.dp)
             ) {
                 TabButtons(selected, onSelect, null, compact)
+            }
+        } else {
+            Row(Modifier.fillMaxWidth()) {
+                GalleryTab.entries.forEach { tab ->
+                    val active = tab == selected
+                    Column(
+                        modifier = Modifier.weight(1f)
+                            .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) }),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = stringResource(tab.labelRes),
+                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 13.dp)
+                        )
+                        Box(Modifier.fillMaxWidth().height(2.dp).background(
+                            if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+                        ))
+                    }
+                }
             }
         }
     }

@@ -15,8 +15,8 @@ val LocalBottomBarInset = compositionLocalOf { 0.dp }
  */
 val LocalBottomBarHeight = compositionLocalOf { 0.dp }
 
-/** 12dp margin, the 64dp bar, and another 12dp margin. */
-val BottomBarHeight: Dp = 88.dp
+/** Standard Material 3 80dp navigation bar plus its divider. */
+val BottomBarHeight: Dp = 81.dp
 
 /** Scaffold already parks a FAB above the system inset with its own margin. */
 val FabBottomBarInset: Dp = BottomBarHeight - 20.dp
