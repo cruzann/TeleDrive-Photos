@@ -9,6 +9,10 @@ import androidx.paging.cachedIn
 import androidx.paging.map
 import com.drdisagree.teledrive.core.common.AppError
 import com.drdisagree.teledrive.core.common.AppResult
+import com.drdisagree.teledrive.core.files.FileImporter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import com.drdisagree.teledrive.domain.model.DriveFile
 import com.drdisagree.teledrive.domain.model.DriveFolder
 import com.drdisagree.teledrive.domain.model.FileCategory
@@ -76,8 +80,74 @@ class GalleryViewModel(
     private val settingsRepository: SettingsRepository,
     private val syncRepository: SyncRepository,
     private val makeAvailableOffline: MakeAvailableOfflineUseCase,
-    private val clipboard: FileClipboard
+    private val clipboard: FileClipboard,
+    private val fileImporter: FileImporter
 ) : ViewModel() {
+
+    private val importScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun importAndUpload(references: List<String>) {
+        if (references.isEmpty()) return
+        importScope.launch {
+            _messages.tryEmit(UiText.Resource(Res.string.files_import_preparing))
+            var uploaded = 0
+            var restored = 0
+            var duplicates = 0
+            var failed = 0
+            val sources = runCatching { references.flatMap(fileImporter::expand) }
+                .getOrElse {
+                    _messages.tryEmit(UiText.Resource(Res.string.files_import_failed))
+                    return@launch
+                }
+            for (source in sources) {
+                val imported = fileImporter.import(source.reference)
+                if (imported == null) {
+                    failed++
+                    continue
+                }
+                val existing = fileRepository.findDuplicate(imported.path)
+                if (existing != null) {
+                    duplicates++
+                    fileImporter.discard(imported)
+                    continue
+                }
+                val destination = fileRepository.resolveImportFolder(source.relativeFolder, null)
+                when (val result = fileRepository.importLocalFile(imported.path, destination, imported.name)) {
+                    is AppResult.Success -> {
+                        if (result.value.hasRemoteCopy) {
+                            restored++
+                        } else {
+                            when (val queued = transferRepository.enqueueUpload(result.value.id)) {
+                                is AppResult.Success -> uploaded++
+                                is AppResult.Failure -> {
+                                    report(queued.error)
+                                    failed++
+                                }
+                            }
+                        }
+                    }
+                    is AppResult.Failure -> {
+                        fileImporter.discard(imported)
+                        report(result.error)
+                        failed++
+                    }
+                }
+            }
+            val message = when {
+                uploaded > 0 && duplicates > 0 ->
+                    UiText.Resource(Res.string.files_import_uploading_duplicates, uploaded, duplicates)
+                uploaded > 0 && failed > 0 ->
+                    UiText.Resource(Res.string.files_import_uploading_failed, uploaded, failed)
+                uploaded > 0 -> UiText.Resource(Res.string.files_import_uploading, uploaded)
+                restored > 0 && failed == 0 ->
+                    UiText.Resource(Res.string.files_import_restored, restored)
+                duplicates > 0 && failed == 0 ->
+                    UiText.Resource(Res.string.files_import_duplicates, duplicates)
+                else -> UiText.Resource(Res.string.files_import_failed)
+            }
+            _messages.tryEmit(message)
+        }
+    }
 
     private val _messages = MutableSharedFlow<UiText>(extraBufferCapacity = 8)
     val messages = _messages.asSharedFlow()

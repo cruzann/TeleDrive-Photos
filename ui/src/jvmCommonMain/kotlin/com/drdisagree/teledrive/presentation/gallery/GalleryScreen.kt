@@ -4,12 +4,16 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,6 +34,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Star
@@ -42,6 +47,11 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingActionButtonMenu
+import androidx.compose.material3.FloatingActionButtonMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHostState
@@ -123,6 +133,9 @@ import com.drdisagree.teledrive.presentation.gallery.components.GalleryTabSelect
 import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset
 import com.drdisagree.teledrive.presentation.navigation.TopLevelDestination
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
+import com.drdisagree.teledrive.presentation.platform.LocalMediaPicker
+import com.drdisagree.teledrive.presentation.platform.LocalMultiFilePicker
+import com.drdisagree.teledrive.presentation.platform.MediaPickerKind
 import com.drdisagree.teledrive.presentation.preview.PreviewSequence
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.common_actions
@@ -179,6 +192,8 @@ fun GalleryScreen(
     viewModel: GalleryViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val mediaPicker = LocalMediaPicker.current
+    val multiFilePicker = LocalMultiFilePicker.current
     val media = viewModel.pagedMedia.collectAsLazyPagingItems()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     var confirmTrash by remember { mutableStateOf(false) }
@@ -522,11 +537,22 @@ fun GalleryScreen(
             }
         )
         var tabsVisible by remember { mutableStateOf(true) }
+        var fabVisible by remember { mutableStateOf(true) }
+        var fabExpanded by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(state.tab, state.isAlbumView, state.selectionMode) {
+            fabExpanded = false
+            fabVisible = true
+        }
         val mediaScrolls by remember(scrolled) {
             derivedStateOf { scrolled.canScrollForward || scrolled.canScrollBackward }
         }
         LaunchedEffect(state.tab) { tabsVisible = true }
-        LaunchedEffect(mediaScrolls) { if (!mediaScrolls) tabsVisible = true }
+        LaunchedEffect(mediaScrolls) {
+            if (!mediaScrolls) {
+                tabsVisible = true
+                fabVisible = true
+            }
+        }
         val tabScrollConnection = remember {
             object : NestedScrollConnection {
                 @Suppress("SameReturnValue")
@@ -536,8 +562,14 @@ fun GalleryScreen(
                 ): Offset {
                     if (!mediaScrolls) return Offset.Zero
                     when {
-                        available.y < -TAB_SCROLL_THRESHOLD -> tabsVisible = false
-                        available.y > TAB_SCROLL_THRESHOLD -> tabsVisible = true
+                        available.y < -TAB_SCROLL_THRESHOLD -> {
+                            tabsVisible = false
+                            fabVisible = false
+                        }
+                        available.y > TAB_SCROLL_THRESHOLD -> {
+                            tabsVisible = true
+                            fabVisible = true
+                        }
                     }
                     return Offset.Zero
                 }
@@ -747,8 +779,8 @@ fun GalleryScreen(
                         if (!state.isAlbumView) {
                             AnimatedVisibility(
                                 visible = tabsVisible,
-                                enter = expandVertically() + fadeIn(),
-                                exit = shrinkVertically() + fadeOut()
+                                enter = slideInVertically { height -> -height } + fadeIn(),
+                                exit = slideOutVertically { height -> -height } + fadeOut()
                             ) {
                                 GalleryTabSelector(
                                     selected = state.tab,
@@ -1092,6 +1124,66 @@ fun GalleryScreen(
                                         bottom = padding.calculateBottomPadding() +
                                                 LocalBottomBarInset.current + 8.dp
                                     )
+                            )
+                        }
+                    }
+                }
+                if (!state.isAlbumView && !state.selectionMode && state.tab == GalleryTab.ALL) {
+                    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                    AnimatedVisibility(
+                        visible = fabVisible,
+                        enter = androidx.compose.animation.scaleIn() + fadeIn(),
+                        exit = androidx.compose.animation.scaleOut() + fadeOut(),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .windowInsetsPadding(
+                                WindowInsets.systemBars.only(
+                                    WindowInsetsSides.Bottom + WindowInsetsSides.End
+                                )
+                            )
+                            .padding(
+                                end = 16.dp,
+                                bottom = 16.dp + LocalBottomBarInset.current
+                            )
+                    ) {
+                        FloatingActionButtonMenu(
+                            expanded = fabExpanded,
+                            button = {
+                                ToggleFloatingActionButton(
+                                    checked = fabExpanded,
+                                    onCheckedChange = { fabExpanded = it }
+                                ) {
+                                    Icon(
+                                        imageVector = if (fabExpanded) Icons.Filled.Close else Icons.Filled.Upload,
+                                        contentDescription = stringResource(Res.string.common_add),
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        ) {
+                            FloatingActionButtonMenuItem(
+                                onClick = {
+                                    fabExpanded = false
+                                    mediaPicker.pick(MediaPickerKind.IMAGES, viewModel::importAndUpload)
+                                },
+                                icon = { Icon(Icons.Outlined.Photo, contentDescription = null) },
+                                text = { Text("إضافة صور") }
+                            )
+                            FloatingActionButtonMenuItem(
+                                onClick = {
+                                    fabExpanded = false
+                                    mediaPicker.pick(MediaPickerKind.VIDEOS, viewModel::importAndUpload)
+                                },
+                                icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
+                                text = { Text("إضافة فيديوهات") }
+                            )
+                            FloatingActionButtonMenuItem(
+                                onClick = {
+                                    fabExpanded = false
+                                    multiFilePicker.pick(viewModel::importAndUpload)
+                                },
+                                icon = { Icon(Icons.Filled.Upload, contentDescription = null) },
+                                text = { Text("إضافة ملفات") }
                             )
                         }
                     }

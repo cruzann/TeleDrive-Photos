@@ -146,6 +146,21 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         }
     }
 
+    val mediaCallback = remember { CallbackHolder<List<String>>() }
+    val mediaLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(100)
+    ) { uris -> mediaCallback.fire(uris.map { it.toString() }) }
+    val mediaPicker = remember {
+        MediaPicker { kind, onPicked ->
+            mediaCallback.arm(onPicked)
+            val mediaType = when (kind) {
+                MediaPickerKind.IMAGES -> ActivityResultContracts.PickVisualMedia.ImageOnly
+                MediaPickerKind.VIDEOS -> ActivityResultContracts.PickVisualMedia.VideoOnly
+            }
+            mediaLauncher.launch(PickVisualMediaRequest(mediaType))
+        }
+    }
+
     val fileSharer = remember(context) {
         FileSharer { paths, mimeType, chooserTitle ->
             shareLocalFiles(context, paths, mimeType, chooserTitle)
@@ -227,6 +242,7 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         LocalFilePicker provides filePicker,
         LocalImagePicker provides imagePicker,
         LocalMultiFilePicker provides multiFilePicker,
+        LocalMediaPicker provides mediaPicker,
         LocalFileSharer provides fileSharer,
         LocalImageClipboard provides imageClipboard,
         LocalDeleteConsentLauncher provides deleteConsentLauncher,

@@ -1,6 +1,9 @@
 name: Release
 
 on:
+  push:
+    branches:
+      - photos-v*
   workflow_dispatch:
     inputs:
       ref:
@@ -23,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || github.ref }}
 
       - name: Read version
         id: read
@@ -218,7 +221,7 @@ jobs:
 
   publish:
     name: Publish release
-    if: always() && inputs.attach_to_release && needs.android.result == 'success' && needs.windows.result == 'success'
+    if: always() && (github.event_name == 'push' || inputs.attach_to_release) && needs.android.result == 'success' && needs.windows.result == 'success'
     needs: [version, android, windows, linux, appimage, macos]
     runs-on: ubuntu-latest
     permissions:
@@ -252,7 +255,7 @@ jobs:
           tag_name: ${{ needs.version.outputs.tag }}
           name: TeleDrive ${{ needs.version.outputs.tag }}
           target_commitish: ${{ needs.version.outputs.sha }}
-          draft: true
+          draft: ${{ github.event_name != 'push' }}
           files: |
             artifacts/*.apk
             artifacts/*.msi
