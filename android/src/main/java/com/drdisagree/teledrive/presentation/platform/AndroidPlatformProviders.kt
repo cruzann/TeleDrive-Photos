@@ -1,6 +1,9 @@
 package com.drdisagree.teledrive.presentation.platform
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.provider.MediaStore
 import android.os.Environment
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -147,17 +150,43 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
     }
 
     val mediaCallback = remember { CallbackHolder<List<String>>() }
-    val mediaLauncher = rememberLauncherForActivityResult(
+    val systemGalleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val selected = LinkedHashSet<Uri>()
+        if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.data?.let { selected.add(it) }
+            result.data?.clipData?.let { clip ->
+                for (index in 0 until clip.itemCount) {
+                    selected.add(clip.getItemAt(index).uri)
+                }
+            }
+        }
+        mediaCallback.fire(selected.map { it.toString() })
+    }
+    val fallbackMediaLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(100)
     ) { uris -> mediaCallback.fire(uris.map { it.toString() }) }
     val mediaPicker = remember {
         MediaPicker { kind, onPicked ->
             mediaCallback.arm(onPicked)
-            val mediaType = when (kind) {
-                MediaPickerKind.IMAGES -> ActivityResultContracts.PickVisualMedia.ImageOnly
-                MediaPickerKind.VIDEOS -> ActivityResultContracts.PickVisualMedia.VideoOnly
+            val (contentUri, mimeType) = when (kind) {
+                MediaPickerKind.IMAGES -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI to "image/*"
+                MediaPickerKind.VIDEOS -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI to "video/*"
             }
-            mediaLauncher.launch(PickVisualMediaRequest(mediaType))
+            val intent = Intent(Intent.ACTION_PICK).apply {
+                setDataAndType(contentUri, mimeType)
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
+            try {
+                systemGalleryLauncher.launch(intent)
+            } catch (_: android.content.ActivityNotFoundException) {
+                val mediaType = when (kind) {
+                    MediaPickerKind.IMAGES -> ActivityResultContracts.PickVisualMedia.ImageOnly
+                    MediaPickerKind.VIDEOS -> ActivityResultContracts.PickVisualMedia.VideoOnly
+                }
+                fallbackMediaLauncher.launch(PickVisualMediaRequest(mediaType))
+            }
         }
     }
 

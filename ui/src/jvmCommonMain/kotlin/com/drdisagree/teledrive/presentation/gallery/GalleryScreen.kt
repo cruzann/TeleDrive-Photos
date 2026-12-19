@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.SelectAll
@@ -181,7 +182,7 @@ private fun MenuAction.thenRun(after: () -> Unit): MenuAction = copy(
     }
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GalleryScreen(
     onOpenFile: (String, PreviewSequence) -> Unit,
@@ -1129,7 +1130,6 @@ fun GalleryScreen(
                     }
                 }
                 if (!state.isAlbumView && !state.selectionMode && state.tab == GalleryTab.ALL) {
-                    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
                     AnimatedVisibility(
                         visible = fabVisible,
                         enter = androidx.compose.animation.scaleIn() + fadeIn(),
@@ -1154,7 +1154,7 @@ fun GalleryScreen(
                                     onCheckedChange = { fabExpanded = it }
                                 ) {
                                     Icon(
-                                        imageVector = if (fabExpanded) Icons.Filled.Close else Icons.Filled.Upload,
+                                        imageVector = if (fabExpanded) Icons.Filled.Close else Icons.Filled.Add,
                                         contentDescription = stringResource(Res.string.common_add),
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
