@@ -59,6 +59,9 @@ android {
             }
         }
         release {
+            // The previous public test APK used an ephemeral runner debug key.
+            // Keep this release installable alongside it without uninstalling the user's app.
+            applicationIdSuffix = ".photos"
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
