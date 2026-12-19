@@ -5,6 +5,10 @@ on:
     branches:
       - photos-v*
   workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
     inputs:
       ref:
         description: Branch, tag or commit to build
@@ -256,6 +260,16 @@ jobs:
           name: TeleDrive ${{ needs.version.outputs.tag }}
           target_commitish: ${{ needs.version.outputs.sha }}
           draft: ${{ github.event_name != 'push' }}
+          body: |
+            ## التغييرات في هذا الإصدار
+
+            - إضافة زر عائم للرفع في معرض الصور، يختفي عند النزول ويظهر عند الصعود.
+            - إضافة الصور مباشرة من معرض الجهاز مع دعم التحديد المتعدد.
+            - إضافة الفيديوهات مباشرة من معرض الجهاز مع فلترة الفيديوهات فقط.
+            - إبقاء رفع الملفات العادية عبر منتقي الملفات.
+            - الاحتفاظ بتاريخ التقاط الصور والفيديوهات الأصلي عند الاستيراد حتى تبقى مرتبة زمنياً.
+            - إظهار إجراءات الملف في شريط سفلي داخل شاشة المعاينة.
+            - إصلاح قفزة ارتفاع تبويبات المعرض التي كانت تسبب تداخل الصور معها.
           files: |
             artifacts/*.apk
             artifacts/*.msi

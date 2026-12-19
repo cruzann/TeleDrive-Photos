@@ -93,6 +93,7 @@ class GalleryViewModel(
             var uploaded = 0
             var restored = 0
             var duplicates = 0
+            var copied = 0
             var failed = 0
             val sources = runCatching { references.flatMap(fileImporter::expand) }
                 .getOrElse {
@@ -107,7 +108,13 @@ class GalleryViewModel(
                 }
                 val existing = fileRepository.findDuplicate(imported.path)
                 if (existing != null) {
-                    duplicates++
+                    if (existing.folderId == destination) {
+                        duplicates++
+                    } else if (fileRepository.copyFiles(listOf(existing.id), destination) is AppResult.Success) {
+                        copied++
+                    } else {
+                        failed++
+                    }
                     fileImporter.discard(imported)
                     continue
                 }
@@ -134,6 +141,8 @@ class GalleryViewModel(
                 }
             }
             val message = when {
+                uploaded > 0 && copied > 0 ->
+                    UiText.Resource(Res.string.files_import_uploading_copied, uploaded, copied)
                 uploaded > 0 && duplicates > 0 ->
                     UiText.Resource(Res.string.files_import_uploading_duplicates, uploaded, duplicates)
                 uploaded > 0 && failed > 0 ->
@@ -143,6 +152,8 @@ class GalleryViewModel(
                     UiText.Resource(Res.string.files_import_restored, restored)
                 duplicates > 0 && failed == 0 ->
                     UiText.Resource(Res.string.files_import_duplicates, duplicates)
+                copied > 0 && failed == 0 ->
+                    UiText.Resource(Res.string.files_import_copied, copied)
                 else -> UiText.Resource(Res.string.files_import_failed)
             }
             _messages.tryEmit(message)
