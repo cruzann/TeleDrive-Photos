@@ -18,7 +18,8 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-37'
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
+          log-accepted-android-sdk-licenses: false
       - name: Unit tests
         run: ./gradlew :android:testDebugUnitTest --no-daemon
       - name: Build original FFmpeg audio decoder
