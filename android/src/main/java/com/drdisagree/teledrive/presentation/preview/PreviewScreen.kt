@@ -31,10 +31,13 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -43,6 +46,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -51,6 +60,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -77,6 +87,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -599,6 +611,92 @@ fun PreviewScreen(
                             }
                         )
                     )
+                }
+            }
+            AnimatedVisibility(
+                visible = chromeShown,
+                enter = slideInVertically { height -> height } + fadeIn(),
+                exit = slideOutVertically { height -> height } + fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f),
+                    tonalElevation = 4.dp,
+                    shadowElevation = 4.dp
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                    ) {
+                        IconTooltip(
+                            label = stringResource(
+                                if (currentFile.isFavorite) Res.string.preview_remove_favorites
+                                else Res.string.preview_add_favorites
+                            )
+                        ) {
+                            IconButton(onClick = {
+                                viewModel.setFavorite(currentFile, !currentFile.isFavorite)
+                            }) {
+                                Icon(
+                                    Icons.Filled.Star,
+                                    contentDescription = stringResource(
+                                        if (currentFile.isFavorite) Res.string.preview_remove_favorites
+                                        else Res.string.preview_add_favorites
+                                    )
+                                )
+                            }
+                        }
+                        when {
+                            currentFile.hasRemoteCopy && !currentFile.hasLocalCopy -> IconTooltip(
+                                label = stringResource(Res.string.common_download)
+                            ) {
+                                IconButton(onClick = { viewModel.download(currentFile) }) {
+                                    Icon(Icons.Filled.Download, contentDescription = stringResource(Res.string.common_download))
+                                }
+                            }
+                            !currentFile.hasRemoteCopy -> IconTooltip(
+                                label = stringResource(Res.string.common_upload)
+                            ) {
+                                IconButton(onClick = { viewModel.upload(currentFile) }) {
+                                    Icon(Icons.Filled.Upload, contentDescription = stringResource(Res.string.common_upload))
+                                }
+                            }
+                            currentFile.hasRemoteCopy && currentFile.hasLocalCopy -> IconTooltip(
+                                label = stringResource(Res.string.common_free_space)
+                            ) {
+                                IconButton(onClick = { viewModel.freeUpSpace(currentFile) }) {
+                                    Icon(Icons.Filled.DeleteOutline, contentDescription = stringResource(Res.string.common_free_space))
+                                }
+                            }
+                        }
+                        if (currentFile.hasLocalCopy) {
+                            IconTooltip(label = stringResource(Res.string.preview_share_copy)) {
+                                IconButton(onClick = { shareFile(context, currentFile, shareChooserTitle) }) {
+                                    Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.preview_share_copy))
+                                }
+                            }
+                        }
+                        IconTooltip(label = stringResource(Res.string.preview_file_info)) {
+                            IconButton(onClick = { viewModel.showInfo(currentFile) }) {
+                                Icon(Icons.Filled.Info, contentDescription = stringResource(Res.string.preview_file_info))
+                            }
+                        }
+                        IconTooltip(label = stringResource(Res.string.common_rename)) {
+                            IconButton(onClick = { renameTarget = currentFile }) {
+                                Icon(Icons.Filled.DriveFileRenameOutline, contentDescription = stringResource(Res.string.common_rename))
+                            }
+                        }
+                        IconTooltip(label = stringResource(Res.string.common_move_trash)) {
+                            IconButton(onClick = { deleteTarget = currentFile }) {
+                                Icon(Icons.Filled.DeleteOutline, contentDescription = stringResource(Res.string.common_move_trash))
+                            }
+                        }
+                    }
                 }
             }
         }

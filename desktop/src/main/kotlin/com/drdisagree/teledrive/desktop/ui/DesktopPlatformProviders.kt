@@ -27,6 +27,7 @@ import com.drdisagree.teledrive.presentation.platform.LocalFolderPicker
 import com.drdisagree.teledrive.presentation.platform.LocalImagePicker
 import com.drdisagree.teledrive.presentation.platform.LocalLauncherIconOptions
 import com.drdisagree.teledrive.presentation.platform.LocalMultiFilePicker
+import com.drdisagree.teledrive.presentation.platform.LocalMediaPicker
 import com.drdisagree.teledrive.presentation.platform.LocalPermissionRequester
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformScreens
@@ -35,6 +36,8 @@ import com.drdisagree.teledrive.presentation.platform.LocalSystemScreens
 import com.drdisagree.teledrive.presentation.platform.LocalTelegramLinkOpener
 import com.drdisagree.teledrive.presentation.platform.LocalUrlOpener
 import com.drdisagree.teledrive.presentation.platform.MultiFilePicker
+import com.drdisagree.teledrive.presentation.platform.MediaPicker
+import com.drdisagree.teledrive.presentation.platform.MediaPickerKind
 import com.drdisagree.teledrive.presentation.platform.PermissionRequester
 import com.drdisagree.teledrive.presentation.platform.PickResult
 import com.drdisagree.teledrive.presentation.platform.PlatformCapabilities
@@ -137,6 +140,25 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
             }
         }
     }
+    val mediaPicker = remember {
+        MediaPicker { kind, onPicked ->
+            thread {
+                val extensions = when (kind) {
+                    MediaPickerKind.IMAGES -> IMAGE_EXTENSIONS
+                    MediaPickerKind.VIDEOS -> VIDEO_EXTENSIONS
+                }
+                val title = if (kind == MediaPickerKind.IMAGES) "Select images" else "Select videos"
+                val dialog = FileDialog(null as Frame?, title, FileDialog.LOAD).apply {
+                    isMultipleMode = true
+                    setFilenameFilter { _, name ->
+                        name.substringAfterLast('.', "").lowercase() in extensions
+                    }
+                }
+                dialog.isVisible = true
+                onPicked(dialog.files.orEmpty().map { it.absolutePath })
+            }
+        }
+    }
     val fileSharer = remember {
         FileSharer { paths, _, _ ->
             paths.firstOrNull()?.let { path ->
@@ -183,6 +205,7 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
         LocalFilePicker provides filePicker,
         LocalImagePicker provides imagePicker,
         LocalMultiFilePicker provides multiFilePicker,
+        LocalMediaPicker provides mediaPicker,
         LocalFileSharer provides fileSharer,
         LocalImageClipboard provides imageClipboard,
         LocalDeleteConsentLauncher provides deleteConsentLauncher,
@@ -199,4 +222,5 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
     )
 }
 
-private val IMAGE_EXTENSIONS = listOf("jpg", "jpeg", "png", "gif", "bmp")
+private val IMAGE_EXTENSIONS = listOf("jpg", "jpeg", "png", "gif", "bmp", "webp", "heic")
+private val VIDEO_EXTENSIONS = listOf("mp4", "mkv", "mov", "webm", "avi", "m4v", "3gp")
