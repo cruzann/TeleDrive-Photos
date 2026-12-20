@@ -68,9 +68,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (ciKeystore != null) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            // Match the repository's previous CI builds: sign with the runner's debug key.
+            signingConfig = signingConfigs.getByName("debug")
         }
         create("review") {
             initWith(getByName("release"))
